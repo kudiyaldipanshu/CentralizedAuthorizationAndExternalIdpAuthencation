@@ -1,0 +1,4 @@
+# Keep it incredibly simple. 
+# We WANT console logs enabled so the Dockerfile can pipe them to the shared file.
+decision_logs:
+  console: true

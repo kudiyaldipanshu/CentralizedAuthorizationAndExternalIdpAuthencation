@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-service
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      serviceAccountName: fluent-bit-sa
+      containers:
+        - name: main-app
+          image: '082447916304.dkr.ecr.us-east-1.amazonaws.com/eks/backend:5.0'
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8082
+        - name: opa
+          image: '082447916304.dkr.ecr.us-east-1.amazonaws.com/eks/opa:8.0'
+          ports:
+            - containerPort: 8181
+          volumeMounts:
+            - name: opa-logs
+              mountPath: /var/log/opa
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8181
+            initialDelaySeconds: 5
+            periodSeconds: 10
+        - name: fluent-bit
+          imagePullPolicy: Always
+          image: '082447916304.dkr.ecr.us-east-1.amazonaws.com/eks/fluent-bit:2.0'
+          volumeMounts:
+            - name: opa-logs              # reads decisions.log OPA wrote
+              mountPath: /var/log/opa
+            - name: fluentbit-db          # stores the .db position file
+              mountPath: /var/log/fluentbit
+      volumes:
+        - name: opa-logs
+          emptyDir: {}                    # shared between OPA and Fluent Bit
+        - name: fluentbit-db
+          emptyDir: {}
